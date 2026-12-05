@@ -1,4 +1,4 @@
-# VESS
+# Artifact
 
 The artifact implements the protocol in Rust and Solidity, checks its exposure rules in Python, and compares crash recovery in Python and Rust. A fresh checkout generates its own results.
 
@@ -51,7 +51,7 @@ The table maps individual commands to the tables in the revised paper. Paths are
 | 11. Dispute costs | `trace-equal`, `direct-baseline` | [Bisection and two-row evaluation](prototype/analysis/trace_constant_sources.py), [certified token-row evaluation](prototype/analysis/direct_token_baseline.py) | `prototype/trace_equal/summary.json`, `prototype/direct_baseline/summary.json`. Divide gas by 1,000,000. |
 | 12. Resource use | `matrix` then `report` | [e2e.py](prototype/runner/e2e.py), [prototype/analysis/report.py](prototype/analysis/report.py) | `runs.csv`, workload `grow16` |
 
-- **Table 3.** Use `lifecycle_s`, `issuance_s`, `enrollment_s`, and `catchup_s` from `runs.csv`. Refresh and generation use `measured_stage_sum_seconds` and `generation_s` from `refresh_stages.csv`.
+- **Tables 3 and 5.** Use `lifecycle_s`, `issuance_s`, `enrollment_s`, and `catchup_s` from `runs.csv`. In `refresh_stages.csv`, `refresh_wall_s` measures elapsed time from the start of generation through commit and installation, including coordination between stages. The five stage columns give the breakdown. Earlier runs without this timer have no end-to-end refresh value.
 - **Table 7.** Use `catchup_s` for elapsed time. For the individual column, divide `complete_with_state_and_install_ns` by $10^9$ and take the median, minimum, and maximum of the 32 `grow16` samples per committee.
 - **Table 12.** Use `phase_cpu_s` and `max_phase_end_rss_gib` directly. Divide `tls_edge_bytes` and `role_durable_bytes` by $2^{30}$ for GiB.
 
