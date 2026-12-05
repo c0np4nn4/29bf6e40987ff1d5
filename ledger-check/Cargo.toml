@@ -1,0 +1,11 @@
+[package]
+name = "ledger-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Stand-alone Rust implementation of the reservation ledger and the attempt logic, with an on-disk log and real process crashes; reproduces the failure schedule of the paper."
+publish = false
+
+[dependencies]
+
+[profile.release]
+debug = false

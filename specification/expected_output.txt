@@ -1,0 +1,182 @@
+== Worked examples (exposure test: is the value determined by the view?) ==
+  ok  Example 1 (aborted threshold reduction): secret determined: True
+  ok  Example 2, candidate shares retained by one dealer: secret determined: True
+  ok  Example 2, candidates erased on abort: secret determined: False
+  ok  Example 2, only two aborted attempts (cumulative rule admits both): secret determined: False
+  ok  Example 2 at (7,3,2), two dealers at the source, one retaining dealer: secret determined: True
+  ok  Example 2 at (13,5,4), four dealers at the source, one retaining dealer: secret determined: True
+  ok  Example 2 at (9,5,2), two dealers at the source, two retaining dealers: secret determined: False
+  ok  Example 2 at (9,4,2), two dealers at the source, two retaining dealers: secret determined: True
+  ok  Minimal instance: t = 2, no exposed participant, two aborted attempts: secret determined: True
+  ok  (9,5,2), two dealers at the source, retaining groups of two and one dealers: secret determined: True
+  ok  (7,4,1), one dealer at the source, three retaining groups of one dealer: secret determined: True
+  ok  (7,4,1), one dealer at the source, two retaining groups of one dealer: secret determined: False
+  ok  past share, a retained candidate row is disclosed at the end: share of the recipient determined: True
+  ok  past share, the candidate rows were erased: share of the recipient determined: False
+  ok  kD retained shares of one aborted candidate: secret determined: True
+  ok  (4,2,1): one delayed honest-to-honest subshare answered in the clear: secret determined: True
+  ok  (4,2,1): the same complaint answered by a ciphertext: secret determined: False
+  ok  (13,5,4): one delayed subshare answered in the clear: secret determined: True
+  ok  mobile dealer exposure with a key-only recipient: its share at the third state determined: True
+  all examples as expected: True
+== Reservation ledger: executable specification ==
+  policy cum: 42 / 42 directed checks pass
+     randomized runs with crash injection: 0 runs with a violated invariant / 4000 runs (158433 operations)
+     negative control (certificate issued before the durable write): 885 / 4000 runs violate an invariant
+  policy per: 42 / 42 directed checks pass
+     randomized runs with crash injection: 0 runs with a violated invariant / 4000 runs (139196 operations)
+     negative control (certificate issued before the durable write): 1262 / 4000 runs violate an invariant
+  one failure schedule (source threshold 8, delta = 1, incoming recipients {1,2}), three configurations:
+     A  restart after the durable addition: revision, recipients, tokens released before it
+        all configurations: ('CRASH', 2, [3, 4, 5], 0)
+     A  repeated command
+        all configurations: IDEMPOTENT
+     A  public record for recipient 5 against the returned certificate
+        all configurations: True
+     B  retry with a new recipient {6}
+        all configurations: OK
+     B  second new recipient {7}
+        cumulative, difference records:  SOURCE_REFUSED
+        per-attempt, difference records: OK
+        snapshot records, either policy: OK
+     B  third new recipient {8}
+        cumulative, difference records:  SOURCE_REFUSED
+        per-attempt, difference records: OK
+        snapshot records, either policy: OK
+     B  recipients charged to the source after the retry
+        cumulative, difference records:  [1, 2, 3, 4, 5, 6]
+        per-attempt, difference records: [1, 2, 6, 7, 8]
+        snapshot records, either policy: [1, 2]
+     C  commit with one missing acknowledgment
+        all configurations: ACK_MISSING
+     C  deferral of the silent participant
+        all configurations: OK
+     C  commit: status, participants served, deferred to re-issuance
+        cumulative, difference records:  ('OK', 8, [18])
+        per-attempt, difference records: ('OK', 10, [18])
+        snapshot records, either policy: ('OK', 10, [18])
+     C  final ledger: revision, statuses, recipients charged to the source
+        cumulative, difference records:  (6, ['ABORTED', 'COMMITTED'], [1, 2, 3, 4, 5, 6])
+        per-attempt, difference records: (8, ['ABORTED', 'COMMITTED'], [1, 2, 6, 7, 8])
+        snapshot records, either policy: (8, ['ABORTED', 'COMMITTED'], [1, 2])
+     C  the re-issued share of the deferred participant verifies
+        all configurations: True
+     D  reduction to threshold 3 with one public recipient: pre-check, reservation, commit
+        all configurations: ('OK', 'OK', 'OK')
+     D  reduction to threshold 2 with one public recipient: pre-check, candidates, tokens
+        all configurations: ('PRECHECK_REFUSED', 0, 0)
+     E  private tokens only: tokens delivered, unreserved public record, commit, served
+        all configurations: (9, False, 'OK', 8)
+     H  participant crash before / after the atomic install; faulty: no state check, two writes
+        cumulative, difference records:  [(True, 1), (True, 1), (False, 2), (False, 2)]
+        per-attempt, difference records: [(True, 1), (True, 1), (False, 2), (False, 2)]
+        snapshot records, either policy: [(True, 1), (True, 1), (True, 2), (True, 2)]
+     I  return after two missed refreshes: reads, state, installs, (4); faulty: source rule, no epoch check
+        cumulative, difference records:  ((6, 'nu2', 2, True), ('nu2', 2), ('nu2', 2))
+        per-attempt, difference records: ((6, 'nu2', 2, True), ('nu2', 2), ('nu2', 2))
+        snapshot records, either policy: ((3, 'nu2', 1, True), ('nu1', 1), ('nu1', 3))
+  step G, mixed formats: a snapshot attempt reserves {3,4,5} and aborts; a difference attempt retries
+  with {6,7}.  The formats belong to the attempts, so every configuration gives the same values:
+     cumulative: retry OK, charged to the source [1, 2, 6, 7]; negative control (L_sigma also grows for snapshot attempts): retry SOURCE_REFUSED
+     per-attempt: retry OK, charged to the source [1, 2, 6, 7]; negative control (L_sigma also grows for snapshot attempts): retry OK
+  step H, participant crash: the pairs are (final share satisfies (4), installs) for a crash before and
+  after the atomic install, and for the faulty variants without the state check and with two writes.
+  step I, return after two missed refreshes, (7,3,2): (records read, final state, installs, (4)) of the
+  correct participant, then (final state, installs) under the source rule for both formats and without
+  the epoch check; after the restart, the token of nu2 arrives again and a token of nu1 arrives late.
+  (nD,fD)=(4,1): certificate for a revision is unique = True
+  (nD,fD)=(5,1): certificate for a revision is unique = True
+  (nD,fD)=(7,2): certificate for a revision is unique = True
+  (nD,fD)=(13,4): certificate for a revision is unique = True
+  (nD,fD)=(3,1): certificate for a revision is unique = False
+  (nD,fD)=(6,2): certificate for a revision is unique = False
+== Recovery with answers in any order (Lemma 4.1) ==
+  r_i admitted records, r_i - fD - kD valid records never answered, up to fD faulty records,
+  answers in random order, and a mismatching answer before an answer with probability 1/4;
+  negative control: one more valid record unanswered, no canceling pair
+  (4,2,1)  r_i =  3, 0 unanswered: correct 100 / 100, max. reads 3 (kD + fD = 3), localization 22;  control: finished 0 / 100, wrong share 0
+  (4,2,1)  r_i =  4, 1 unanswered: correct 100 / 100, max. reads 3 (kD + fD = 3), localization 18;  control: finished 0 / 100, wrong share 0
+  (5,2,1)  r_i =  4, 1 unanswered: correct 100 / 100, max. reads 3 (kD + fD = 3), localization 19;  control: finished 0 / 100, wrong share 0
+  (5,2,1)  r_i =  5, 2 unanswered: correct 100 / 100, max. reads 3 (kD + fD = 3), localization 23;  control: finished 0 / 100, wrong share 0
+  (7,3,2)  r_i =  5, 0 unanswered: correct 100 / 100, max. reads 5 (kD + fD = 5), localization 61;  control: finished 0 / 100, wrong share 0
+  (7,3,2)  r_i =  7, 2 unanswered: correct 100 / 100, max. reads 5 (kD + fD = 5), localization 54;  control: finished 0 / 100, wrong share 0
+  (8,3,2)  r_i =  6, 1 unanswered: correct 100 / 100, max. reads 5 (kD + fD = 5), localization 53;  control: finished 0 / 100, wrong share 0
+  (8,3,2)  r_i =  8, 3 unanswered: correct 100 / 100, max. reads 5 (kD + fD = 5), localization 40;  control: finished 0 / 100, wrong share 0
+  (10,4,3)  r_i =  7, 0 unanswered: correct 100 / 100, max. reads 7 (kD + fD = 7), localization 59;  control: finished 0 / 100, wrong share 0
+  (10,4,3)  r_i = 10, 3 unanswered: correct 100 / 100, max. reads 7 (kD + fD = 7), localization 68;  control: finished 0 / 100, wrong share 0
+  (13,5,4)  r_i =  9, 0 unanswered: correct 100 / 100, max. reads 9 (kD + fD = 9), localization 68;  control: finished 0 / 100, wrong share 0
+  (13,5,4)  r_i = 13, 4 unanswered: correct 100 / 100, max. reads 9 (kD + fD = 9), localization 65;  control: finished 0 / 100, wrong share 0
+  total: correct 1200 / 1200;  control: finished 0 / 1200
+  mismatching answers, discarded and requested again without a read: 1525
+  (7,3,2)  canceling pair answered first, r_i = 7: correct 50 / 50, accepted by the aggregate test 50 / 50, max. reads 3
+  (8,3,2)  canceling pair answered first, r_i = 8: correct 50 / 50, accepted by the aggregate test 50 / 50, max. reads 3
+  Table 10 workload reconstructed with NEW seed 2710 (not the missing historical run):
+    (4, 2, 1), canceling=False: correct 30/30, aggregate 27, localization 3, max. reads 3
+    (5, 2, 1), canceling=False: correct 30/30, aggregate 26, localization 4, max. reads 3
+    (7, 3, 2), canceling=False: correct 30/30, aggregate 21, localization 9, max. reads 5
+    (8, 3, 2), canceling=False: correct 30/30, aggregate 21, localization 9, max. reads 5
+    (10, 4, 3), canceling=False: correct 20/20, aggregate 5, localization 15, max. reads 7
+    (7, 3, 2), canceling=True: correct 15/15, aggregate 15, localization 0, max. reads 3
+    (8, 3, 2), canceling=True: correct 15/15, aggregate 15, localization 0, max. reads 3
+== Integrated generation / reservation / recovery / participant installation ==
+  lifecycles 200, attempts 795, simulated restarts 7799, faulty-record recoveries 425
+== Constructive check: apply the correction to honest randomness, re-run, compare the complete view ==
+  (4,2,1)  per-attempt family, order-respecting: 0 mismatches / 2000 executions;  cumulative family, retained candidate rows: 0 / 2000
+  (5,2,1)  per-attempt family, order-respecting: 0 mismatches / 2000 executions;  cumulative family, retained candidate rows: 0 / 2000
+  (7,3,2)  per-attempt family, order-respecting: 0 mismatches / 2000 executions;  cumulative family, retained candidate rows: 0 / 2000
+  (13,5,4)  per-attempt family, order-respecting: 0 mismatches / 300 executions;  cumulative family, retained candidate rows: 0 / 300
+  (4,2,1)  unforgeability family: per-attempt 0 / 1000, cumulative 0 / 1000
+  (4,2,1)  static exposure, arbitrary difference recipients: 0 / 1000
+  (7,3,2)  unforgeability family: per-attempt 0 / 1000, cumulative 0 / 1000
+  (7,3,2)  static exposure, arbitrary difference recipients: 0 / 1000
+  (4,2,1)  per-attempt family, link-bounded with retained rows outside the source set: 0 / 1000
+  (7,3,2)  per-attempt family, link-bounded with retained rows outside the source set: 0 / 1000
+  (9,5,2)  per-attempt family, link-bounded with retained rows outside the source set: 0 / 500
+  TOTAL: 0 mismatches in 21100 executions
+  negative controls (a wrong family must be detected):
+  (4,2,1)  candidates not linked to the source: 498 / 500 detected;  committed source charge dropped: 339 / 500;  row factors that ignore retained candidate rows: 500 / 500
+  (7,3,2)  candidates not linked to the source: 500 / 500 detected;  committed source charge dropped: 342 / 500;  row factors that ignore retained candidate rows: 500 / 500
+== Past shares after a final disclosure of every dealer (rows of the last state, rows of aborted
+   candidates that were not erased, rows of earlier states at lagging dealers) ==
+  (4,2,1)  cumulative policy, fewer than kD rows of the target: view changed in 0 / 1000, share determined in 0 / 1000
+  (4,2,1)  per-attempt policy, fewer than kD linked rows: view changed in 0 / 1000, share determined in 0 / 1000
+  (4,2,1)  per-attempt policy, kD rows of target and one aborted candidate: family without the disclosed rows detected in 500 / 500, share determined in 500 / 500
+  (7,3,2)  cumulative policy, fewer than kD rows of the target: view changed in 0 / 1000, share determined in 0 / 1000
+  (7,3,2)  per-attempt policy, fewer than kD linked rows: view changed in 0 / 1000, share determined in 0 / 1000
+  (7,3,2)  per-attempt policy, kD rows of target and one aborted candidate: family without the disclosed rows detected in 500 / 500, share determined in 500 / 500
+  TOTAL: conditions of the theorem hold: view changed in 0 / 4000, share determined in 0 / 4000;  candidate rows beyond the bound: share determined in 1000 / 1000
+== Exposure test on random lifecycles: in how many executions is the secret determined? ==
+  committee (4,2,1), 1000 executions per class
+     order-respecting; per-attempt rule holds                                                             determined in    0 / 1000
+     order-respecting; per-attempt rule holds, cumulative rule refuses                                    determined in    0 / 1000
+     order-respecting; only the candidate condition is dropped                                            determined in  728 / 1000
+     order-respecting; only the source charge of the committed attempt is dropped                         determined in  184 / 1000
+     order-respecting; only incoming recipients in source condition (3) are omitted                       determined in   87 / 1000
+     retained candidate rows; cumulative rule holds                                                       determined in    0 / 1000
+     retained candidate rows; per-attempt rule holds, cumulative rule refuses                             determined in   58 / 1000
+     retained rows outside the source set, link-bounded; per-attempt rule holds, cumulative rule refuses  determined in    0 / 1000
+     retained rows, link bound violated; per-attempt rule holds, cumulative rule refuses                  determined in  143 / 1000
+     [75 s]
+  committee (7,3,2), 500 executions per class
+     order-respecting; per-attempt rule holds                                                             determined in    0 / 500
+     order-respecting; per-attempt rule holds, cumulative rule refuses                                    determined in    0 / 500
+     order-respecting; only the candidate condition is dropped                                            determined in  358 / 500
+     order-respecting; only the source charge of the committed attempt is dropped                         determined in  133 / 500
+     order-respecting; only incoming recipients in source condition (3) are omitted                       determined in   69 / 500
+     retained candidate rows; cumulative rule holds                                                       determined in    0 / 500
+     retained candidate rows; per-attempt rule holds, cumulative rule refuses                             determined in   63 / 500
+     retained rows outside the source set, link-bounded; per-attempt rule holds, cumulative rule refuses  determined in    0 / 500
+     retained rows, link bound violated; per-attempt rule holds, cumulative rule refuses                  determined in   99 / 500
+     [96 s]
+  totals over both committees:
+     order-respecting; per-attempt rule holds                                                             determined in    0 / 1500
+     order-respecting; per-attempt rule holds, cumulative rule refuses                                    determined in    0 / 1500
+     order-respecting; only the candidate condition is dropped                                            determined in 1086 / 1500
+     order-respecting; only the source charge of the committed attempt is dropped                         determined in  317 / 1500
+     order-respecting; only incoming recipients in source condition (3) are omitted                       determined in  156 / 1500
+     retained candidate rows; cumulative rule holds                                                       determined in    0 / 1500
+     retained candidate rows; per-attempt rule holds, cumulative rule refuses                             determined in  121 / 1500
+     retained rows outside the source set, link-bounded; per-attempt rule holds, cumulative rule refuses  determined in    0 / 1500
+     retained rows, link bound violated; per-attempt rule holds, cumulative rule refuses                  determined in  242 / 1500
+
+SUMMARY: examples: pass, ledger: pass, recovery: pass, integration: pass, constructive: pass, pastshares: pass, exposure: pass

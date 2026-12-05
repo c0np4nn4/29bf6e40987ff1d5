@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+results/
+results_console.log
+dist/
+**/target/
+**/out/
+**/cache/
+core
+core.*
