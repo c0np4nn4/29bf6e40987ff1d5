@@ -18,18 +18,33 @@ python artifact.py build
 ## Run the full evaluation
 
 ```sh
+# Run every paper experiment and generate the combined report.
 python artifact.py all --out results/full
 ```
 
 This builds the prototype, runs model verification and benchmarks, validates the prototype, measures nine lifecycles, and generates the report. See `results/full/campaign_all.json` for task status and `results/full/prototype/matrix/` for the result CSVs. Allow about 75 minutes and tens of GB. Use a fresh output directory for a new run or add `--resume` to continue with the same options. Keep Python assertions enabled.
 
-## Run a single experiment
+## Run the paper experiments by stage
 
-Run `python artifact.py COMMAND` (e.g., `python artifact.py exposure`). For lifecycle measurements, use the same output directory for both commands:
+After [Setup](#setup), the following block runs the same experiments as `all`. Run it from the repository root with a fresh output directory. Each command uses that directory so the final report can read both the validation and lifecycle results.
 
 ```sh
-python artifact.py matrix --out results/lifecycle
-python artifact.py report --out results/lifecycle
+out=results/paper-by-stage
+
+# Tables 2, 4, 8, 9 and 10: check exposure, ledger rules, recovery and the Python/Rust failure schedule.
+python artifact.py verify --out "$out"
+
+# Appendix model and crash-recovery checks: run 880 model trials and 20 Rust failure schedules.
+python artifact.py model --out "$out"
+
+# Prototype fault checks and Table 11: test protocol faults and measure bisection and both direct dispute baselines.
+python artifact.py validate --out "$out"
+
+# Tables 3, 5, 6, 7 and 12: measure lifecycle time, refresh stages, publication, recovery and resources across all nine runs.
+python artifact.py matrix --out "$out"
+
+# Generate the result CSVs and combined report under "$out/prototype/matrix/".
+python artifact.py report --out "$out" --with-validation
 ```
 
 ## Paper tables
@@ -51,7 +66,7 @@ The table maps individual commands to the tables in the revised paper. Paths are
 | 11. Dispute costs | `trace-equal`, `direct-baseline` | [Bisection and two-row evaluation](prototype/analysis/trace_constant_sources.py), [certified token-row evaluation](prototype/analysis/direct_token_baseline.py) | `prototype/trace_equal/summary.json`, `prototype/direct_baseline/summary.json`. Divide gas by 1,000,000. |
 | 12. Resource use | `matrix` then `report` | [e2e.py](prototype/runner/e2e.py), [prototype/analysis/report.py](prototype/analysis/report.py) | `runs.csv`, workload `grow16` |
 
-- **Tables 3 and 5.** Use `lifecycle_s`, `issuance_s`, `enrollment_s`, and `catchup_s` from `runs.csv`. In `refresh_stages.csv`, `refresh_wall_s` measures elapsed time from the start of generation through commit and installation, including coordination between stages. The five stage columns give the breakdown. Earlier runs without this timer have no end-to-end refresh value.
+- **Tables 3 and 5.** Use `lifecycle_s`, `issuance_s`, `enrollment_s`, and `catchup_s` from `runs.csv`. For the paper's refresh total, use `measured_stage_sum_seconds` from `refresh_stages.csv`. It sums the five measured stages and excludes coordination between them.
 - **Table 7.** Use `catchup_s` for elapsed time. For the individual column, divide `complete_with_state_and_install_ns` by $10^9$ and take the median, minimum, and maximum of the 32 `grow16` samples per committee.
 - **Table 12.** Use `phase_cpu_s` and `max_phase_end_rss_gib` directly. Divide `tls_edge_bytes` and `role_durable_bytes` by $2^{30}$ for GiB.
 
